@@ -1,0 +1,102 @@
+name: film-project
+
+services:
+  # Сервис бэкенда: NestJS API.
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./backend/content:/app/content
+      - ./backend/public:/app/public
+    image: ghcr.io/murzin666/film-react-nest/film-api-backend:latest
+    container_name: film-api-backend
+    restart: always
+    environment:
+      - DATABASE_HOST=database
+      - DATABASE_PORT=5432
+      - DATABASE_USERNAME=postgres
+      - DATABASE_PASSWORD=postgres  
+      - DATABASE_NAME=prac          
+      - NODE_ENV=production
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - film-network
+
+  # Сервис базы данных: PostgreSQL
+  database:
+    image: postgres:15-alpine
+    container_name: film-api-db
+    restart: always
+    environment:
+      - POSTGRES_USER=postgres      
+      - POSTGRES_PASSWORD=postgres   
+      - POSTGRES_DB=prac            
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - film-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Сервис pgAdmin: веб-интерфейс для управления БД.
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: film-api-pgadmin    
+    restart: always
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    ports:
+      - "8080:80"
+    depends_on:
+      - database
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - film-network
+
+  # Сервис Nginx: является точкой входа и реверс-прокси для всего приложения.
+  nginx:
+    image: nginx:alpine
+    container_name: film-api-nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - frontend_dist:/usr/share/nginx/html
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./backend/public/content/afisha:/usr/share/nginx/html/content/afisha:ro
+    depends_on:
+      - backend
+    networks:
+      - film-network
+
+  # Сервис-сборщик фронтенда: запускается, собирает статику и завершается.
+  frontend:
+    build:
+      context: ./frontend
+    image: ghcr.io/murzin666/film-react-nest/film-api-frontend:latest
+    container_name: film-api-frontend-builder
+    environment:
+      - REACT_APP_API_URL=http://backend:3000
+    volumes:
+      - frontend_dist:/app/
+      - ./content:/app/content
+    networks:
+      - film-network
+
+networks:
+  film-network:
+    driver: bridge
+
+volumes:
+  db_data:
+  pgadmin_data:
+  frontend_dist:

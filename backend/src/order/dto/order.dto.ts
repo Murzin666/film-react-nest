@@ -9,7 +9,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
-class TicketDto {
+export class TicketDto {
   @IsString()
   @IsNotEmpty()
   film: string;
