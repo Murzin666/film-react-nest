@@ -10,7 +10,7 @@ services:
     volumes:
       - ./backend/content:/app/content
       - ./backend/public:/app/public
-    image: ghcr.io/murzik666/film-react-nest/film-api-backend:latest
+    image: ghcr.io/murzin666/film-react-nest/film-api-backend:latest
     container_name: film-api-backend
     restart: always
     environment:
@@ -82,7 +82,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    image: ghcr.io/murzik666/film-react-nest/film-api-frontend:latest
+    image: ghcr.io/murzin666/film-react-nest/film-api-frontend:latest
     container_name: film-api-frontend-builder
     environment:
       - REACT_APP_API_URL=http://backend:3000
